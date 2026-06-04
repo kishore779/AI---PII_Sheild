@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PII Shield — AI-Powered PII Detection & Encryption System</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  :root {
+    --sky: #38bdf8;
+    --cyan: #22d3ee;
+    --purple: #a78bfa;
+    --soft-purple: #c4b5fd;
+    --blue: #60a5fa;
+    --indigo: #818cf8;
+    --white: #ffffff;
+    --off-white: #f0f7ff;
+    --text-dark: #0f172a;
+    --text-mid: #334155;
+    --text-soft: #64748b;
+    --glass-bg: rgba(255,255,255,0.62);
+    --glass-border: rgba(255,255,255,0.85);
+    --shadow-lg: 0 20px 60px rgba(56,189,248,0.13), 0 4px 24px rgba(167,139,250,0.10);
+    --shadow-glow: 0 0 40px rgba(56,189,248,0.22), 0 0 80px rgba(167,139,250,0.12);
+    --radius: 22px;
+    --radius-sm: 14px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; font-size: 16px; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #e8f4ff;
+    color: var(--text-dark);
+    overflow-x: hidden;
+    cursor: default;
+  }
+
+  /* ─── SLIDE WRAPPER ─────────────────────────────── */
+  .slide {
+    min-height: 100vh;
+    width: 100%;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 0; /* removed outer padding so slides touch edges */
+  }
+
+  /* ─── SHARED BACKGROUNDS ─────────────────────────── */
+  .slide::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+  }
+
+  /* Slide 1 bg */
+  #slide1::before {
+    background:
+      radial-gradient(ellipse 80% 60% at 10% 20%, #bae6fd88 0%, transparent 60%),
+      radial-gradient(ellipse 60% 50% at 90% 80%, #ddd6fe88 0%, transparent 60%),
+      radial-gradient(ellipse 50% 40% at 50% 50%, #e0f2fe55 0%, transparent 70%),
+      linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 35%, #ede9fe 70%, #f0f9ff 100%);
+  }
+
+  /* Slide 2 bg */
+  #slide2::before {
+    background:
+      radial-gradient(ellipse 70% 50% at 20% 30%, #bfdbfe88 0%, transparent 55%),
+      radial-gradient(ellipse 60% 55% at 85% 75%, #a5f3fc66 0%, transparent 55%),
+      linear-gradient(160deg, #f0f9ff 0%, #e0f7fe 40%, #f5f3ff 80%, #ecfeff 100%);
+  }
+
+  /* Slide 3 bg */
+  #slide3::before {
+    background:
+      radial-gradient(ellipse 65% 55% at 15% 15%, #e0e7ff88 0%, transparent 55%),
+      radial-gradient(ellipse 70% 50% at 88% 85%, #bae6fd88 0%, transparent 55%),
+      linear-gradient(150deg, #f8faff 0%, #eef2ff 35%, #e0f2fe 70%, #f5f3ff 100%);
+  }
+
+  /* Slide 4 bg */
+  #slide4::before {
+    background:
+      radial-gradient(ellipse 80% 50% at 5% 10%, #cffafe77 0%, transparent 55%),
+      radial-gradient(ellipse 60% 60% at 95% 90%, #c7d2fe88 0%, transparent 55%),
+      linear-gradient(140deg, #f0fdfe 0%, #e0f2fe 30%, #eef2ff 70%, #faf5ff 100%);
+  }
+
+  /* decorative blobs */
+  .blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(60px);
+    opacity: 0.35;
+    z-index: 0;
+    animation: blobFloat 8s ease-in-out infinite alternate;
+  }
+  @keyframes blobFloat {
+    0% { transform: translate(0,0) scale(1); }
+    100% { transform: translate(20px,15px) scale(1.06); }
+  }
+
+  /* dot grid */
+  .dot-grid {
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(circle, #94a3b833 1px, transparent 1px);
+    background-size: 36px 36px;
+    z-index: 0;
+    opacity: 0.6;
+  }
+
+  .slide > * { position: relative; z-index: 1; }
+
+  /* ─── NAV DOTS ──────────────────────────────────── */
+  .nav-dots {
+    position: fixed;
+    right: 28px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    z-index: 100;
+  }
+  .nav-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: #94a3b8;
+    cursor: pointer;
+    transition: all 0.3s;
+    border: 2px solid white;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+  }
+  .nav-dot.active, .nav-dot:hover {
+    background: var(--sky);
+    transform: scale(1.5);
+    box-shadow: 0 0 12px rgba(56,189,248,0.6);
+  }
+
+  /* ─── SLIDE NUMBER ──────────────────────────────── */
+  .slide-num {
+    position: absolute;
+    bottom: 28px;
+    right: 60px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--text-soft);
+    letter-spacing: 0.1em;
+    z-index: 10;
+  }
+
+  /* ─── GLASS CARD ─────────────────────────────────── */
+  .glass {
+    background: var(--glass-bg);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border: 1.5px solid var(--glass-border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+  }
+  .glass:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 30px 70px rgba(56,189,248,0.18), 0 6px 30px rgba(167,139,250,0.14);
+  }
+
+  /* ─── SECTION LABEL ──────────────────────────────── */
+  .section-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--sky);
+    background: rgba(56,189,248,0.10);
+    border: 1px solid rgba(56,189,248,0.25);
+    border-radius: 100px;
+    padding: 6px 16px;
+    margin-bottom: 18px;
+  }
+
+  /* ─── SLIDE TITLES ───────────────────────────────── */
+  .slide-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+    color: var(--text-dark);
+  }
+  .highlight {
+    background: linear-gradient(95deg, #0ea5e9, #8b5cf6, #06b6d4);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* ─── GLOW TEXT ANIMATION ───────────────────────── */
+  @keyframes glowPulse {
+    0%, 100% { text-shadow: 0 0 20px rgba(14,165,233,0.2), 0 0 40px rgba(139,92,246,0.1); }
+    50% { text-shadow: 0 0 30px rgba(14,165,233,0.4), 0 0 60px rgba(139,92,246,0.2); }
+  }
+  .glow-text { animation: glowPulse 3s ease-in-out infinite; }
+
+  /* ─── SLIDE 1 ─────────────────────────────────────── */
+  #slide1 .inner {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 48px;
+    max-width: 1200px;
+    width: 100%;
+    align-items: center;
+    padding: 60px 40px; /* add inner padding to preserve spacing */
+  }
+
+  #slide1 .hero-left {}
+  #slide1 .badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: linear-gradient(90deg, rgba(56,189,248,0.15), rgba(167,139,250,0.15));
+    border: 1px solid rgba(56,189,248,0.3);
+    border-radius: 100px; padding: 7px 18px;
+    font-size: 0.78rem; font-weight: 500; color: #0369a1;
+    letter-spacing: 0.06em; margin-bottom: 24px;
+    animation: fadeSlideDown 0.7s ease both;
+  }
+  #slide1 .badge i { color: var(--sky); font-size: 0.9rem; }
+
+  #slide1 .hero-title {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(3.2rem, 6vw, 5.2rem);
+    font-weight: 800;
+    line-height: 1.0;
+    letter-spacing: -0.04em;
+    color: var(--text-dark);
+    margin-bottom: 16px;
+    animation: fadeSlideUp 0.8s 0.2s ease both;
+  }
+
+  #slide1 .hero-sub {
+    font-size: 1.05rem;
+    font-weight: 400;
+    color: var(--text-mid);
+    line-height: 1.6;
+    margin-bottom: 32px;
+    max-width: 420px;
+    animation: fadeSlideUp 0.8s 0.4s ease both;
+  }
+
+  #slide1 .hero-stats {
+    display: flex; gap: 20px; flex-wrap: wrap;
+    animation: fadeSlideUp 0.8s 0.6s ease both;
+  }
+  .stat-pill {
+    display: flex; align-items: center; gap: 10px;
+    background: white;
+    border: 1.5px solid rgba(56,189,248,0.25);
+    border-radius: 100px;
+    padding: 10px 20px;
+    box-shadow: 0 4px 16px rgba(56,189,248,0.10);
+    transition: all 0.3s;
+  }
+  .stat-pill:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(56,189,248,0.18); }
+  .stat-pill i { color: var(--sky); font-size: 1rem; }
+  .stat-pill span { font-size: 0.85rem; font-weight: 500; color: var(--text-mid); }
+
+  /* Shield illustration */
+  #slide1 .hero-visual {
+    display: flex; justify-content: center; align-items: center;
+    animation: fadeIn 1s 0.3s ease both;
+  }
+  .shield-wrap {
+    position: relative;
+    width: 320px; height: 320px;
+    display: flex; justify-content: center; align-items: center;
+  }
+  .shield-ring {
+    position: absolute;
+    border-radius: 50%;
+    border: 2px solid;
+    animation: spinRing linear infinite;
+  }
+  .ring1 { width: 280px; height: 280px; border-color: rgba(56,189,248,0.3); animation-duration: 18s; border-style: dashed; }
+  .ring2 { width: 220px; height: 220px; border-color: rgba(167,139,250,0.3); animation-duration: 12s; animation-direction: reverse; }
+  .ring3 { width: 160px; height: 160px; border-color: rgba(34,211,238,0.3); animation-duration: 8s; border-style: dashed; }
+  @keyframes spinRing { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+  .shield-core {
+    width: 110px; height: 110px;
+    background: linear-gradient(135deg, #0ea5e9, #8b5cf6);
+    border-radius: 50%;
+    display: flex; justify-content: center; align-items: center;
+    box-shadow: 0 0 40px rgba(14,165,233,0.4), 0 0 80px rgba(139,92,246,0.2);
+    animation: corePulse 2.5s ease-in-out infinite;
+    z-index: 2;
+  }
+  @keyframes corePulse {
+    0%, 100% { box-shadow: 0 0 40px rgba(14,165,233,0.4), 0 0 80px rgba(139,92,246,0.2); }
+    50% { box-shadow: 0 0 60px rgba(14,165,233,0.6), 0 0 120px rgba(139,92,246,0.3); }
+  }
+  .shield-core i { font-size: 2.8rem; color: white; }
+
+  /* orbit dots */
+  .orbit-dot {
+    position: absolute;
+    width: 36px; height: 36px;
+    background: white;
+    border-radius: 50%;
+    border: 2px solid rgba(56,189,248,0.3);
+    box-shadow: 0 4px 16px rgba(56,189,248,0.15);
+    display: flex; justify-content: center; align-items: center;
+    font-size: 0.9rem;
+  }
+  .od1 { top: 10px; left: 50%; transform: translateX(-50%); color: #e11d48; }
+  .od2 { right: 8px; top: 50%; transform: translateY(-50%); color: #f59e0b; }
+  .od3 { bottom: 10px; left: 50%; transform: translateX(-50%); color: #10b981; }
+  .od4 { left: 8px; top: 50%; transform: translateY(-50%); color: #8b5cf6; }
+
+  /* Problem cards */
+  #slide1 .problems-section {
+    max-width: 1200px; width: 100%;
+    margin-top: 48px;
+    animation: fadeSlideUp 0.8s 0.8s ease both;
+  }
+  #slide1 .problems-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #e11d48;
+    background: rgba(225,29,72,0.08);
+    border: 1px solid rgba(225,29,72,0.2);
+    border-radius: 100px;
+    padding: 5px 14px;
+    display: inline-block;
+    margin-bottom: 20px;
+  }
+  .prob-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 16px;
+  }
+  .prob-card {
+    background: white;
+    border: 1.5px solid rgba(255,255,255,0.9);
+    border-radius: var(--radius-sm);
+    padding: 20px 16px;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.06);
+    transition: all 0.3s;
+    text-align: center;
+  }
+  .prob-card:hover { transform: translateY(-5px); box-shadow: 0 12px 36px rgba(225,29,72,0.12); border-color: rgba(225,29,72,0.2); }
+  .prob-icon {
+    width: 46px; height: 46px;
+    border-radius: 12px;
+    display: flex; justify-content: center; align-items: center;
+    font-size: 1.3rem;
+    margin: 0 auto 12px;
+  }
+  .prob-card h4 { font-size: 0.82rem; font-weight: 600; color: var(--text-dark); margin-bottom: 6px; }
+  .prob-card p { font-size: 0.72rem; color: var(--text-soft); line-height: 1.4; }
+
+  /* ─── SLIDE 2 ─────────────────────────────────────── */
+  #slide2 .inner {
+    max-width: 1200px; width: 100%;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 60px 40px; /* preserve spacing inside slide */
+  }
+  #slide2 .slide-title { font-size: clamp(2rem, 4vw, 3rem); text-align: center; margin-bottom: 10px; }
+  #slide2 .subtitle { font-size: 0.95rem; color: var(--text-soft); margin-bottom: 36px; text-align: center; }
+
+  /* workflow */
+  .workflow-row {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 40px;
+    width: 100%;
+  }
+  .wf-step {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 8px;
+    background: white;
+    border: 1.5px solid rgba(56,189,248,0.2);
+    border-radius: var(--radius-sm);
+    padding: 16px 14px;
+    min-width: 108px;
+    text-align: center;
+    transition: all 0.3s;
+    cursor: default;
+    box-shadow: 0 4px 16px rgba(56,189,248,0.08);
+    animation: fadeSlideUp 0.5s ease both;
+  }
+  .wf-step:hover { transform: translateY(-6px); box-shadow: 0 14px 36px rgba(56,189,248,0.18); border-color: var(--sky); }
+  .wf-icon {
+    width: 44px; height: 44px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #0ea5e9, #38bdf8);
+    display: flex; justify-content: center; align-items: center;
+    font-size: 1.2rem; color: white;
+    box-shadow: 0 4px 14px rgba(14,165,233,0.3);
+  }
+  .wf-step span { font-size: 0.72rem; font-weight: 500; color: var(--text-mid); line-height: 1.3; }
+  .wf-arrow {
+    font-size: 1rem; color: #94a3b8; padding: 0 6px; flex-shrink: 0;
+  }
+  /* staggered animation */
+  .wf-step:nth-child(1) { animation-delay: 0.1s; }
+  .wf-step:nth-child(3) { animation-delay: 0.2s; }
+  .wf-step:nth-child(5) { animation-delay: 0.3s; }
+  .wf-step:nth-child(7) { animation-delay: 0.4s; }
+  .wf-step:nth-child(9) { animation-delay: 0.5s; }
+  .wf-step:nth-child(11) { animation-delay: 0.6s; }
+  .wf-step:nth-child(13) { animation-delay: 0.7s; }
+  .wf-step:nth-child(15) { animation-delay: 0.8s; }
+
+  /* feature cards */
+  .feat-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 14px;
+    width: 100%;
+  }
+  .feat-card {
+    background: var(--glass-bg);
+    backdrop-filter: blur(16px);
+    border: 1.5px solid var(--glass-border);
+    border-radius: var(--radius-sm);
+    padding: 20px 14px;
+    text-align: center;
+    transition: all 0.3s;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+  }
+  .feat-card:hover { transform: translateY(-6px) scale(1.02); box-shadow: 0 16px 40px rgba(56,189,248,0.16); border-color: var(--sky); }
+  .feat-card .feat-icon {
+    width: 48px; height: 48px;
+    border-radius: 14px;
+    display: flex; justify-content: center; align-items: center;
+    font-size: 1.3rem; color: white;
+    margin: 0 auto 12px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+  }
+  .feat-card h4 { font-size: 0.82rem; font-weight: 700; color: var(--text-dark); margin-bottom: 4px; }
+  .feat-card p { font-size: 0.7rem; color: var(--text-soft); line-height: 1.35; }
+
+  /* ─── SLIDE 3 ─────────────────────────────────────── */
+  #slide3 .inner { max-width: 1200px; width: 100%; }
+  #slide3 .inner { padding: 60px 40px; }
+  #slide3 .slide-title { font-size: clamp(2rem, 4vw, 3rem); text-align: center; margin-bottom: 8px; }
+  #slide3 .sub { text-align: center; color: var(--text-soft); font-size: 0.95rem; margin-bottom: 36px; }
+
+  .tech-categories {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 14px;
+  }
+  .tech-cat-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    padding: 5px 10px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    display: inline-block;
+    font-weight: 700;
+  }
+  .tech-card {
+    background: white;
+    border: 1.5px solid rgba(255,255,255,0.9);
+    border-radius: var(--radius-sm);
+    padding: 18px 14px;
+    text-align: center;
+    box-shadow: 0 4px 18px rgba(0,0,0,0.06);
+    transition: all 0.3s;
+    animation: fadeSlideUp 0.6s ease both;
+  }
+  .tech-card:hover { transform: translateY(-6px) scale(1.03); box-shadow: 0 16px 40px rgba(0,0,0,0.10); }
+  .tech-icon-wrap {
+    width: 52px; height: 52px;
+    border-radius: 14px;
+    display: flex; justify-content: center; align-items: center;
+    font-size: 1.5rem; color: white;
+    margin: 0 auto 10px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.14);
+  }
+  .tech-card h4 { font-size: 0.85rem; font-weight: 700; color: var(--text-dark); margin-bottom: 4px; }
+  .tech-card p { font-size: 0.68rem; color: var(--text-soft); line-height: 1.4; }
+  .tech-cat-col { display: flex; flex-direction: column; }
+
+  /* ─── SLIDE 4 ─────────────────────────────────────── */
+  #slide4 .inner {
+    max-width: 1200px; width: 100%;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 60px 40px; /* preserve spacing inside slide */
+  }
+  #slide4 .slide-title { font-size: clamp(2rem, 4vw, 3rem); text-align: center; margin-bottom: 10px; }
+  #slide4 .sub { text-align: center; color: var(--text-soft); font-size: 0.95rem; margin-bottom: 36px; }
+
+  .impact-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    width: 100%;
+    margin-bottom: 36px;
+  }
+  .impact-card {
+    background: white;
+    border: 1.5px solid rgba(255,255,255,0.9);
+    border-radius: var(--radius-sm);
+    padding: 22px 20px;
+    display: flex; align-items: flex-start; gap: 14px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+    transition: all 0.3s;
+  }
+  .impact-card:hover { transform: translateY(-4px); box-shadow: 0 12px 36px rgba(56,189,248,0.14); }
+  .impact-icon {
+    width: 44px; height: 44px; flex-shrink: 0;
+    border-radius: 12px;
+    display: flex; justify-content: center; align-items: center;
+    font-size: 1.2rem; color: white;
+  }
+  .impact-card h4 { font-size: 0.88rem; font-weight: 700; color: var(--text-dark); margin-bottom: 4px; }
+  .impact-card p { font-size: 0.72rem; color: var(--text-soft); line-height: 1.4; }
+
+  /* conclusion */
+  .conclusion-row {
+    display: flex; gap: 16px; width: 100%; margin-bottom: 32px;
+  }
+  .concl-card {
+    flex: 1;
+    background: linear-gradient(135deg, rgba(14,165,233,0.08), rgba(139,92,246,0.08));
+    border: 1.5px solid rgba(56,189,248,0.25);
+    border-radius: var(--radius-sm);
+    padding: 20px;
+    display: flex; align-items: center; gap: 14px;
+    transition: all 0.3s;
+  }
+  .concl-card:hover { transform: translateY(-3px); border-color: var(--sky); box-shadow: 0 10px 30px rgba(56,189,248,0.14); }
+  .concl-card .ci {
+    width: 44px; height: 44px; flex-shrink: 0;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #0ea5e9, #8b5cf6);
+    display: flex; justify-content: center; align-items: center;
+    font-size: 1.2rem; color: white;
+    box-shadow: 0 4px 14px rgba(14,165,233,0.3);
+  }
+  .concl-card h4 { font-size: 0.88rem; font-weight: 700; color: var(--text-dark); margin-bottom: 3px; }
+  .concl-card p { font-size: 0.72rem; color: var(--text-soft); }
+
+  /* thank you */
+  .thankyou {
+    width: 100%;
+    background: linear-gradient(135deg, rgba(14,165,233,0.08), rgba(139,92,246,0.1));
+    border: 2px solid rgba(56,189,248,0.3);
+    border-radius: var(--radius);
+    padding: 36px 40px;
+    text-align: center;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 20px 60px rgba(56,189,248,0.12);
+  }
+  .thankyou h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 2.2rem;
+    font-weight: 800;
+    background: linear-gradient(95deg, #0ea5e9, #8b5cf6, #06b6d4);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 8px;
+    letter-spacing: -0.03em;
+  }
+  .thankyou p { color: var(--text-soft); font-size: 0.9rem; margin-bottom: 20px; }
+  .team-tag {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: white;
+    border: 1.5px solid rgba(56,189,248,0.25);
+    border-radius: 100px;
+    padding: 10px 24px;
+    font-size: 0.85rem; font-weight: 600; color: var(--text-mid);
+    box-shadow: 0 4px 14px rgba(56,189,248,0.10);
+    margin: 0 8px;
+  }
+  .team-tag i { color: var(--sky); }
+
+  /* footer stripe */
+  .footer-stripe {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #38bdf8, #818cf8, #22d3ee, #a78bfa, #38bdf8);
+    background-size: 200% 100%;
+    animation: shiftGrad 4s linear infinite;
+  }
+  @keyframes shiftGrad { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
+
+  /* ─── ANIMATIONS ─────────────────────────────────── */
+  @keyframes fadeSlideUp {
+    from { opacity: 0; transform: translateY(28px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeSlideDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes floatY {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-12px); }
+  }
+  @keyframes slideInLeft {
+    from { opacity: 0; transform: translateX(-30px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  /* ─── RESPONSIVE ─────────────────────────────────── */
+  @media (max-width: 900px) {
+    #slide1 .inner { grid-template-columns: 1fr; }
+    .prob-grid { grid-template-columns: repeat(2, 1fr); }
+    .feat-grid { grid-template-columns: repeat(3, 1fr); }
+    .tech-categories { grid-template-columns: repeat(3, 1fr); }
+    .impact-grid { grid-template-columns: repeat(2, 1fr); }
+    .workflow-row { gap: 4px; }
+    .wf-step { min-width: 80px; padding: 12px 8px; }
+    .nav-dots { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Navigation Dots -->
+<nav class="nav-dots" id="navDots">
+  <div class="nav-dot active" onclick="scrollToSlide(1)" title="Slide 1"></div>
+  <div class="nav-dot" onclick="scrollToSlide(2)" title="Slide 2"></div>
+  <div class="nav-dot" onclick="scrollToSlide(3)" title="Slide 3"></div>
+  <div class="nav-dot" onclick="scrollToSlide(4)" title="Slide 4"></div>
+</nav>
+
+<!-- ══════════════════════════════════════════════════════
+     SLIDE 1 — HERO + PROBLEM STATEMENT
+═══════════════════════════════════════════════════════ -->
+<section class="slide" id="slide1">
+  <div class="dot-grid"></div>
+  <!-- blobs -->
+  <div class="blob" style="width:500px;height:500px;background:#bae6fd;top:-100px;left:-150px;animation-delay:0s;"></div>
+  <div class="blob" style="width:400px;height:400px;background:#ddd6fe;bottom:-80px;right:-100px;animation-delay:2s;"></div>
+  <div class="blob" style="width:280px;height:280px;background:#a5f3fc;top:40%;left:40%;animation-delay:4s;"></div>
+
+  <div class="inner" style="max-width:1200px;width:100%;">
+    <!-- LEFT -->
+    <div class="hero-left">
+      <div class="badge" style="animation-delay:0s;">
+        <i class="fas fa-shield-halved"></i>
+        Final Year Project · 2025
+      </div>
+      <h1 class="hero-title glow-text">
+        <span class="highlight">PII</span><br>Shield
+      </h1>
+      <p class="hero-sub">
+        AI-Powered Personal Identifiable Information<br>
+        Detection & Encryption System for PDF Documents
+      </p>
+      <div class="hero-stats">
+        <div class="stat-pill">
+          <i class="fas fa-brain"></i>
+          <span>Regex-NLP Detection</span>
+        </div>
+        <div class="stat-pill">
+          <i class="fas fa-lock"></i>
+          <span>AES-128 Encryption</span>
+        </div>
+        <div class="stat-pill">
+          <i class="fas fa-file-shield"></i>
+          <span>PDF Redaction</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Animated Shield Visual -->
+    <div class="hero-visual">
+      <div class="shield-wrap">
+        <div class="shield-ring ring1"></div>
+        <div class="shield-ring ring2"></div>
+        <div class="shield-ring ring3"></div>
+        <div class="shield-core">
+          <i class="fas fa-shield-halved"></i>
+        </div>
+        <div class="orbit-dot od1"><i class="fas fa-id-card"></i></div>
+        <div class="orbit-dot od2"><i class="fas fa-lock"></i></div>
+        <div class="orbit-dot od3"><i class="fas fa-eye-slash"></i></div>
+        <div class="orbit-dot od4"><i class="fas fa-user-secret"></i></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROBLEM SECTION -->
+  <div class="problems-section" style="max-width:1200px;width:100%;">
+    <span class="problems-label"><i class="fas fa-triangle-exclamation" style="margin-right:6px;"></i>The Problem</span>
+    <div class="prob-grid">
+      <div class="prob-card">
+        <div class="prob-icon" style="background:rgba(225,29,72,0.10);color:#e11d48;">
+          <i class="fas fa-file-pdf" style="font-size:1.3rem;"></i>
+        </div>
+        <h4>Sensitive PDFs</h4>
+        <p>PDFs contain unprotected PII — Aadhaar, PAN, DOB, email, phone</p>
+      </div>
+      <div class="prob-card">
+        <div class="prob-icon" style="background:rgba(245,158,11,0.10);color:#f59e0b;">
+          <i class="fas fa-id-badge" style="font-size:1.3rem;"></i>
+        </div>
+        <h4>Identity Theft</h4>
+        <p>Exposed identifiers lead to financial fraud & identity theft</p>
+      </div>
+      <div class="prob-card">
+        <div class="prob-icon" style="background:rgba(139,92,246,0.10);color:#8b5cf6;">
+          <i class="fas fa-database" style="font-size:1.3rem;"></i>
+        </div>
+        <h4>Data Leakage</h4>
+        <p>Unencrypted documents are vulnerable to breaches & leaks</p>
+      </div>
+      <div class="prob-card">
+        <div class="prob-icon" style="background:rgba(16,185,129,0.10);color:#10b981;">
+          <i class="fas fa-hand-paper" style="font-size:1.3rem;"></i>
+        </div>
+        <h4>Manual Effort</h4>
+        <p>Manual redaction is time-consuming, error-prone, inconsistent</p>
+      </div>
+      <div class="prob-card">
+        <div class="prob-icon" style="background:rgba(14,165,233,0.10);color:#0ea5e9;">
+          <i class="fas fa-scan" style="font-size:1.3rem;"></i>
+        </div>
+        <h4>Scanned PDFs</h4>
+        <p>Scanned/image PDFs bypass standard text extraction tools</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-stripe"></div>
+  <div class="slide-num">01 / 04</div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════
+     SLIDE 2 — SOLUTION / APPROACH
+═══════════════════════════════════════════════════════ -->
+<section class="slide" id="slide2">
+  <div class="dot-grid"></div>
+  <div class="blob" style="width:450px;height:450px;background:#bfdbfe;top:-120px;right:-100px;animation-delay:1s;"></div>
+  <div class="blob" style="width:350px;height:350px;background:#a5f3fc;bottom:-60px;left:-80px;animation-delay:3s;"></div>
+
+  <div class="inner">
+    <div class="section-label"><i class="fas fa-wand-magic-sparkles"></i> Solution</div>
+    <h2 class="slide-title">How <span class="highlight">PII Shield</span> Solves This</h2>
+    <p style="color:var(--text-soft);font-size:0.95rem;margin-bottom:32px;text-align:center;">
+      An end-to-end automated pipeline that detects, encrypts, and redacts PII from any PDF
+    </p>
+
+    <!-- WORKFLOW -->
+    <div class="workflow-row">
+      <div class="wf-step">
+        <div class="wf-icon" style="background:linear-gradient(135deg,#0ea5e9,#38bdf8);">
+          <i class="fas fa-upload"></i>
+        </div>
+        <span>Upload PDF</span>
+      </div>
+      <div class="wf-arrow"><i class="fas fa-chevron-right"></i></div>
+      <div class="wf-step">
+        <div class="wf-icon" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);">
+          <i class="fas fa-file-lines"></i>
+        </div>
+        <span>Extract Text</span>
+      </div>
+      <div class="wf-arrow"><i class="fas fa-chevron-right"></i></div>
+      <div class="wf-step">
+        <div class="wf-icon" style="background:linear-gradient(135deg,#8b5cf6,#a78bfa);">
+          <i class="fas fa-eye"></i>
+        </div>
+        <span>OCR Scan</span>
+      </div>
+      <div class="wf-arrow"><i class="fas fa-chevron-right"></i></div>
+      <div class="wf-step">
+        <div class="wf-icon" style="background:linear-gradient(135deg,#06b6d4,#22d3ee);">
+          <i class="fas fa-magnifying-glass"></i>
+        </div>
+        <span>Detect PII</span>
+      </div>
+      <div class="wf-arrow"><i class="fas fa-chevron-right"></i></div>
+      <div class="wf-step">
+        <div class="wf-icon" style="background:linear-gradient(135deg,#f59e0b,#fbbf24);">
+          <i class="fas fa-lock"></i>
+        </div>
+        <span>Selective Encrypt</span>
+      </div>
+      <div class="wf-arrow"><i class="fas fa-chevron-right"></i></div>
+      <div class="wf-step">
+        <div class="wf-icon" style="background:linear-gradient(135deg,#e11d48,#f43f5e);">
+          <i class="fas fa-face-grin-squint-tears"></i>
+        </div>
+        <span>Face & QR Blur</span>
+      </div>
+      <div class="wf-arrow"><i class="fas fa-chevron-right"></i></div>
+      <div class="wf-step">
+        <div class="wf-icon" style="background:linear-gradient(135deg,#10b981,#34d399);">
+          <i class="fas fa-file-shield"></i>
+        </div>
+        <span>Redact PDF</span>
+      </div>
+      <div class="wf-arrow"><i class="fas fa-chevron-right"></i></div>
+      <div class="wf-step">
+        <div class="wf-icon" style="background:linear-gradient(135deg,#0369a1,#0ea5e9);">
+          <i class="fas fa-download"></i>
+        </div>
+        <span>Secure Download</span>
+      </div>
+    </div>
+
+    <!-- FEATURE HIGHLIGHTS -->
+    <div class="feat-grid">
+      <div class="feat-card">
+        <div class="feat-icon" style="background:linear-gradient(135deg,#8b5cf6,#a78bfa);">
+          <i class="fas fa-eye"></i>
+        </div>
+        <h4>OCR Support</h4>
+        <p>Extracts text from scanned images</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon" style="background:linear-gradient(135deg,#f59e0b,#fbbf24);">
+          <i class="fas fa-sliders"></i>
+        </div>
+        <h4>Selective Encrypt</h4>
+        <p>Only encrypts detected PII fields</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon" style="background:linear-gradient(135deg,#e11d48,#f43f5e);">
+          <i class="fas fa-face-meh-blank"></i>
+        </div>
+        <h4>Face Blur</h4>
+        <p>Auto-detects & blurs faces in docs</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon" style="background:linear-gradient(135deg,#0ea5e9,#38bdf8);">
+          <i class="fas fa-qrcode"></i>
+        </div>
+        <h4>QR Masking</h4>
+        <p>Detects & masks QR code data</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon" style="background:linear-gradient(135deg,#10b981,#34d399);">
+          <i class="fas fa-lock"></i>
+        </div>
+        <h4>AES-128</h4>
+        <p>Military-grade Fernet encryption</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon" style="background:linear-gradient(135deg,#6366f1,#818cf8);">
+          <i class="fas fa-file-pdf"></i>
+        </div>
+        <h4>PDF Redaction</h4>
+        <p>Clean secure output PDF generation</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-stripe"></div>
+  <div class="slide-num">02 / 04</div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════
+     SLIDE 3 — TECH STACK
+═══════════════════════════════════════════════════════ -->
+<section class="slide" id="slide3">
+  <div class="dot-grid"></div>
+  <div class="blob" style="width:480px;height:480px;background:#c7d2fe;top:-130px;left:-100px;animation-delay:2s;"></div>
+  <div class="blob" style="width:360px;height:360px;background:#bae6fd;bottom:-80px;right:-80px;animation-delay:0s;"></div>
+
+  <div class="inner">
+    <div class="section-label"><i class="fas fa-microchip"></i> Technology</div>
+    <h2 class="slide-title">Technology <span class="highlight">Stack</span></h2>
+    <p class="sub">Built with industry-standard tools for reliability, performance & security</p>
+
+    <div class="tech-categories">
+      <!-- Frontend -->
+      <div class="tech-cat-col">
+        <span class="tech-cat-label" style="background:rgba(99,102,241,0.10);color:#6366f1;">Frontend</span>
+        <div class="tech-card" style="animation-delay:0.05s;">
+          <div class="tech-icon-wrap" style="background:linear-gradient(135deg,#ff4b4b,#ff6b6b);">
+            <i class="fas fa-water"></i>
+          </div>
+          <h4>Streamlit</h4>
+          <p>Interactive web UI framework</p>
+        </div>
+        <div class="tech-card" style="margin-top:12px;animation-delay:0.1s;">
+          <div class="tech-icon-wrap" style="background:linear-gradient(135deg,#e34c26,#f06529);">
+            <i class="fab fa-html5"></i>
+          </div>
+          <h4>HTML / CSS</h4>
+          <p>Custom UI styling & layout</p>
+        </div>
+      </div>
+
+      <!-- Backend -->
+      <div class="tech-cat-col">
+        <span class="tech-cat-label" style="background:rgba(245,158,11,0.10);color:#d97706;">Backend</span>
+        <div class="tech-card" style="animation-delay:0.15s;">
+          <div class="tech-icon-wrap" style="background:linear-gradient(135deg,#3b77a0,#4b8bbe);">
+            <i class="fab fa-python"></i>
+          </div>
+          <h4>Python</h4>
+          <p>Core application logic & processing</p>
+        </div>
+      </div>
+
+      <!-- PDF Processing -->
+      <div class="tech-cat-col">
+        <span class="tech-cat-label" style="background:rgba(225,29,72,0.10);color:#e11d48;">PDF</span>
+        <div class="tech-card" style="animation-delay:0.2s;">
+          <div class="tech-icon-wrap" style="background:linear-gradient(135deg,#e11d48,#f43f5e);">
+            <i class="fas fa-file-pdf"></i>
+          </div>
+          <h4>PyMuPDF</h4>
+          <p>Fast PDF reading & manipulation</p>
+        </div>
+        <div class="tech-card" style="margin-top:12px;animation-delay:0.25s;">
+          <div class="tech-icon-wrap" style="background:linear-gradient(135deg,#be123c,#e11d48);">
+            <i class="fas fa-file-lines"></i>
+          </div>
+          <h4>PyPDF2</h4>
+          <p>PDF parsing & text extraction</p>
+        </div>
+      </div>
+
+      <!-- OCR -->
+      <div class="tech-cat-col">
+        <span class="tech-cat-label" style="background:rgba(16,185,129,0.10);color:#059669;">OCR</span>
+        <div class="tech-card" style="animation-delay:0.3s;">
+          <div class="tech-icon-wrap" style="background:linear-gradient(135deg,#10b981,#34d399);">
+            <i class="fas fa-eye"></i>
+          </div>
+          <h4>Tesseract OCR</h4>
+          <p>Optical character recognition engine</p>
+        </div>
+      </div>
+
+      <!-- Security -->
+      <div class="tech-cat-col">
+        <span class="tech-cat-label" style="background:rgba(14,165,233,0.10);color:#0284c7;">Security</span>
+        <div class="tech-card" style="animation-delay:0.35s;">
+          <div class="tech-icon-wrap" style="background:linear-gradient(135deg,#0ea5e9,#38bdf8);">
+            <i class="fas fa-lock"></i>
+          </div>
+          <h4>Cryptography</h4>
+          <p>Python encryption library suite</p>
+        </div>
+        <div class="tech-card" style="margin-top:12px;animation-delay:0.4s;">
+          <div class="tech-icon-wrap" style="background:linear-gradient(135deg,#0369a1,#0ea5e9);">
+            <i class="fas fa-key"></i>
+          </div>
+          <h4>Fernet AES-128</h4>
+          <p>Symmetric encryption standard</p>
+        </div>
+      </div>
+
+      <!-- AI/NLP -->
+      <div class="tech-cat-col">
+        <span class="tech-cat-label" style="background:rgba(139,92,246,0.10);color:#7c3aed;">AI / NLP</span>
+        <div class="tech-card" style="animation-delay:0.45s;">
+          <div class="tech-icon-wrap" style="background:linear-gradient(135deg,#8b5cf6,#a78bfa);">
+            <i class="fas fa-brain"></i>
+          </div>
+          <h4>Regex-NLP</h4>
+          <p>Pattern-based PII entity detection</p>
+        </div>
+      </div>
+
+      <!-- Computer Vision -->
+      <div class="tech-cat-col">
+        <span class="tech-cat-label" style="background:rgba(6,182,212,0.10);color:#0891b2;">CV</span>
+        <div class="tech-card" style="animation-delay:0.5s;">
+          <div class="tech-icon-wrap" style="background:linear-gradient(135deg,#06b6d4,#22d3ee);">
+            <i class="fas fa-camera"></i>
+          </div>
+          <h4>OpenCV</h4>
+          <p>Face detection & QR recognition</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-stripe"></div>
+  <div class="slide-num">03 / 04</div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════
+     SLIDE 4 — IMPACT + CONCLUSION
+═══════════════════════════════════════════════════════ -->
+<section class="slide" id="slide4">
+  <div class="dot-grid"></div>
+  <div class="blob" style="width:500px;height:500px;background:#cffafe;top:-120px;right:-120px;animation-delay:1.5s;"></div>
+  <div class="blob" style="width:380px;height:380px;background:#c7d2fe;bottom:-100px;left:-80px;animation-delay:3.5s;"></div>
+
+  <div class="inner">
+    <div class="section-label"><i class="fas fa-globe"></i> Real World Impact</div>
+    <h2 class="slide-title"><span class="highlight">Real World</span> Impact</h2>
+    <p class="sub">PII Shield delivers privacy protection across every industry that handles sensitive documents</p>
+
+    <div class="impact-grid">
+      <div class="impact-card">
+        <div class="impact-icon" style="background:linear-gradient(135deg,#0ea5e9,#38bdf8);">
+          <i class="fas fa-share-nodes"></i>
+        </div>
+        <div>
+          <h4>Secure Document Sharing</h4>
+          <p>Share PDFs confidently — PII is encrypted before transmission</p>
+        </div>
+      </div>
+      <div class="impact-card">
+        <div class="impact-icon" style="background:linear-gradient(135deg,#e11d48,#f43f5e);">
+          <i class="fas fa-hospital"></i>
+        </div>
+        <div>
+          <h4>Banking & Healthcare</h4>
+          <p>Protects patient records, financial docs, and KYC files</p>
+        </div>
+      </div>
+      <div class="impact-card">
+        <div class="impact-icon" style="background:linear-gradient(135deg,#8b5cf6,#a78bfa);">
+          <i class="fas fa-user-tie"></i>
+        </div>
+        <div>
+          <h4>Resume Screening</h4>
+          <p>Anonymizes candidate data for bias-free hiring processes</p>
+        </div>
+      </div>
+      <div class="impact-card">
+        <div class="impact-icon" style="background:linear-gradient(135deg,#f59e0b,#fbbf24);">
+          <i class="fas fa-landmark"></i>
+        </div>
+        <div>
+          <h4>Government Verification</h4>
+          <p>Safely handles Aadhaar, PAN, voter ID without exposure</p>
+        </div>
+      </div>
+      <div class="impact-card">
+        <div class="impact-icon" style="background:linear-gradient(135deg,#10b981,#34d399);">
+          <i class="fas fa-user-shield"></i>
+        </div>
+        <div>
+          <h4>Identity Theft Prevention</h4>
+          <p>Blocks PII exposure that leads to fraud and impersonation</p>
+        </div>
+      </div>
+      <div class="impact-card">
+        <div class="impact-icon" style="background:linear-gradient(135deg,#06b6d4,#22d3ee);">
+          <i class="fas fa-scale-balanced"></i>
+        </div>
+        <div>
+          <h4>Privacy Compliance</h4>
+          <p>Supports GDPR, PDPA, and India's DPDP Act requirements</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONCLUSION -->
+    <div class="conclusion-row">
+      <div class="concl-card">
+        <div class="ci"><i class="fas fa-wand-magic-sparkles"></i></div>
+        <div>
+          <h4>Automated Privacy</h4>
+          <p>Zero manual effort — AI detects & encrypts PII in seconds</p>
+        </div>
+      </div>
+      <div class="concl-card">
+        <div class="ci"><i class="fas fa-file-shield"></i></div>
+        <div>
+          <h4>Smart Document Security</h4>
+          <p>Works on text & scanned PDFs — nothing slips through</p>
+        </div>
+      </div>
+      <div class="concl-card">
+        <div class="ci"><i class="fas fa-robot"></i></div>
+        <div>
+          <h4>AI-Powered Handling</h4>
+          <p>From upload to secure PDF — fully automated pipeline</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- THANK YOU -->
+    <div class="thankyou">
+      <h2>Thank You</h2>
+      <p>We believe privacy is a right, not a feature. PII Shield makes it real.</p>
+      <div>
+        <span class="team-tag"><i class="fas fa-graduation-cap"></i> Final Year Project</span>
+        <span class="team-tag"><i class="fas fa-shield-halved"></i> PII Shield v1.0</span>
+        <span class="team-tag"><i class="fas fa-heart" style="color:#e11d48;"></i> Built with passion</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-stripe"></div>
+  <div class="slide-num">04 / 04</div>
+</section>
+
+<script>
+  // ── NAV DOTS ───────────────────────────────────────
+  function scrollToSlide(n) {
+    document.getElementById('slide' + n).scrollIntoView({ behavior: 'smooth' });
+  }
+
+  const slides = document.querySelectorAll('.slide');
+  const dots = document.querySelectorAll('.nav-dot');
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const idx = Array.from(slides).indexOf(entry.target);
+        dots.forEach((d, i) => d.classList.toggle('active', i === idx));
+      }
+    });
+  }, { threshold: 0.5 });
+
+  slides.forEach(s => observer.observe(s));
+
+  // ── STAGGER ANIMATIONS ON SCROLL ──────────────────
+  const animated = document.querySelectorAll('.wf-step, .feat-card, .tech-card, .impact-card, .concl-card, .prob-card');
+  animated.forEach(el => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(24px)';
+  });
+
+  const animObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const el = entry.target;
+        const siblings = el.parentElement.querySelectorAll('.wf-step, .feat-card, .tech-card, .impact-card, .concl-card, .prob-card');
+        const idx = Array.from(siblings).indexOf(el);
+        setTimeout(() => {
+          el.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+          el.style.opacity = '1';
+          el.style.transform = 'translateY(0)';
+        }, idx * 80);
+        animObserver.unobserve(el);
+      }
+    });
+  }, { threshold: 0.15 });
+
+  animated.forEach(el => animObserver.observe(el));
+
+  // ── KEYBOARD NAV ──────────────────────────────────
+  document.addEventListener('keydown', (e) => {
+    const current = Array.from(slides).findIndex(s => {
+      const rect = s.getBoundingClientRect();
+      return rect.top >= -100 && rect.top < window.innerHeight / 2;
+    });
+    if (e.key === 'ArrowDown' || e.key === 'PageDown') {
+      if (current < slides.length - 1) scrollToSlide(current + 2);
+    }
+    if (e.key === 'ArrowUp' || e.key === 'PageUp') {
+      if (current > 0) scrollToSlide(current);
+    }
+  });
+</script>
+</body>
+</html>
