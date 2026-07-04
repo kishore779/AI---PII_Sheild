@@ -4,7 +4,7 @@ import re
 import io
 import streamlit as st
 from datetime import datetime
-from encryption import encrypt_text, decrypt_text, generate_key, load_key
+from encryption import encrypt_text, generate_key, load_key
 from pii_detector import detect_pii, REDACT_LABEL, get_ner_runtime_status
 from pdf_processor import extract_text_from_pdf, redact_pdf, _resolve_tesseract_cmd
 from privacy_ai import compute_privacy_risk_score, build_privacy_advice
@@ -440,24 +440,27 @@ if uploaded_file:
 
         st.markdown('<div class="section-title">Selective Redaction</div>', unsafe_allow_html=True)
         st.caption("Choose which detected PII types should be redacted in the exported PDF. Unselected types stay visible.")
-        st.info("Text PDFs use direct redaction. Scanned PDFs use OCR-based redaction.")
+        st.info("Text PDFs use direct redaction. Scanned PDFs use OCR-based redaction. Address detections stay visible to avoid the slow address-redaction path.")
         blur_visual_elements = st.checkbox(
             "Enable face/QR blur (slower)",
             value=False,
             help="Turn on only when you need image-level anonymization. Keeping it off is much faster.",
         )
+        redactable_types = [pii_type for pii_type in detected_types if pii_type != "Address"]
         redact_types = st.multiselect(
             "Redact these PII types",
-            options=detected_types,
-            default=detected_types,
-            help="Example: select Aadhaar but keep Email visible.",
+            options=redactable_types,
+            default=redactable_types,
+            help="Example: select Aadhaar but keep Email visible. Address is intentionally excluded for speed.",
         )
 
         selected_count = len(redact_types)
         st.info(
-            f"{selected_count} of {len(detected_types)} detected PII types selected for redaction. "
-            + ("All detected types will be redacted." if selected_count == len(detected_types) else "Only selected types will be removed from the exported PDF.")
+            f"{selected_count} of {len(redactable_types)} redactable PII types selected for redaction. "
+            + ("All redactable types will be redacted." if selected_count == len(redactable_types) else "Only selected types will be removed from the exported PDF.")
         )
+        if "Address" in detected_types:
+            st.caption("Address detections are kept visible in exports so the slow address-redaction path is skipped.")
 
         for item in detections_sorted:
             badge_class = f"badge-{item['severity'].lower()}"
@@ -528,23 +531,6 @@ if uploaded_file:
                 mime="text/plain"
             )
             log("Report downloaded")
-
-    # ── Decrypt tool ───────────────────────────────────────────────────────
-    st.markdown('<div class="section-title">Decrypt a Value</div>', unsafe_allow_html=True)
-    col_a, col_b = st.columns([3, 1])
-    with col_a:
-        cipher_input = st.text_input("Paste encrypted token here", placeholder="gAAAAA...")
-    with col_b:
-        key_file = st.file_uploader("Upload .key file", type=["key"], label_visibility="visible")
-
-    if cipher_input and key_file:
-        try:
-            key_bytes = key_file.read()
-            decrypted = decrypt_text(cipher_input, key_bytes)
-            st.success(f"🔓 Decrypted: **{decrypted}**")
-            log("Token decrypted successfully")
-        except Exception:
-            st.error("Decryption failed — wrong key or corrupted token.")
 
     # ── Audit Log ──────────────────────────────────────────────────────────
     st.markdown('<div class="section-title">Audit Log</div>', unsafe_allow_html=True)

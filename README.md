@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # 🛡️ PII Shield — AI-Powered PII Detection & Encryption
 
 [![Python](https://img.shields.io/badge/Python-3.8%2B-blue?style=for-the-badge&logo=python)](https://www.python.org/)
@@ -93,3 +94,6 @@ Quick checklist and demo flow you can present in a 5–7 minute slot:
 - Technical highlights: PyMuPDF for extraction/redaction, regex-based high-recall detection, `cryptography.Fernet` for per-session tokens.
 - Next steps (what to mention if asked): OCR for scanned PDFs, NER for names, CI/tests, Docker for deployment.
 
+=======
+# AI---PII_Sheild
+>>>>>>> 95b341fee90058fdf20746c6795916c80b1e0004
